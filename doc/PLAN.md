@@ -87,11 +87,58 @@ Frontend (`frontend/src/app/pages/dashboard`):
 - [x] API base URL per target: `angular.json` production `fileReplacements`
       (`environment.ts` → `environment.prod.ts`) verified present.
 
+## Phase 5 — Deploy to Vercel (backend + frontend) and GitHub Actions
+
+Decisions (2026-11-27): backend runs as a Vercel serverless function (same pattern as POS-Nest),
+production database is a **new Neon Postgres** for Finnance (Vercel Marketplace), avatars go to
+**Vercel Blob**, the Ionic web build is a separate Vercel project, deploys run from GitHub Actions.
+
+Backend (`backend/`):
+
+- [ ] `src/setup.ts` with `configureApp(app)` (prefix, ValidationPipe, serializer, Swagger, CORS) shared by
+      `main.ts` and a new `src/serverless.ts` (cached Express handler, `import 'pg'`); `api/index.js` +
+      `vercel.json` (rewrite all paths to the function, include `dist/**` and `swagger-ui-dist`) + `.vercelignore`.
+- [ ] Config: `DATABASE_URL` / `DATABASE_URL_UNPOOLED` / `POSTGRES_SSL` in config.ts, Joi, database.module.ts and
+      data-source.ts (fall back to the `POSTGRES_*` values locally).
+- [ ] Images: store in Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, local disk otherwise.
+- [ ] Production seed: roles + categories only (`SEED_DEMO_DATA=false` skips the demo users with the shared
+      password and the sample movements).
+
+Infrastructure:
+
+- [ ] Vercel projects `finnance-api` and `finnance-web` in `mrinternautas-projects`.
+- [ ] Neon database attached to `finnance-api`; Blob store attached to `finnance-api`.
+- [ ] Env on `finnance-api`: random `JWT_SECRET` and `API_KEY`, `JWT_EXPIRES_IN`, `POSTGRES_SSL`, `FRONTEND_URL`,
+      `CORS_ORIGINS` (web domain + `capacitor://localhost` + `http://localhost`), `SEED_DEMO_DATA=false`.
+- [ ] Migrations + seed against Neon; smoke test sign-up → login → movement → summary on the live URL.
+
+Frontend (`frontend/`):
+
+- [ ] `environment.prod.ts` → live API URL; `vercel.json` with SPA fallback to `index.html`, output `www/browser`.
+
+GitHub Actions:
+
+- [ ] `deploy-api.yml`: on push to `main` after tests → migrations on Neon (unpooled URL) → `vercel pull/build/deploy --prebuilt --prod`.
+- [ ] `deploy-web.yml`: on push to `main` touching `frontend/**` → `vercel build/deploy --prebuilt --prod`.
+- [ ] Repo secrets: `VERCEL_TOKEN` (set), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_API`, `VERCEL_PROJECT_ID_WEB`, `DATABASE_URL_UNPOOLED`.
+
+## Phase 6 — Full visual polish (UI)
+
+- [ ] Design tokens: one palette (primary red `#dc2626`, income green, expense red, neutrals), typography scale,
+      radius/shadow/spacing, applied through Ionic CSS variables + Tailwind config; dark mode checked.
+- [ ] Auth screens (login, sign-up, forgot, reset): one consistent card layout, Spanish copy, inline validation.
+- [ ] Dashboard: header with balance, summary cards, chart cards, movement list grouped by day with
+      category icon/color and signed MXN amounts, FAB.
+- [ ] Movement detail modal, Reports tab (charts, months, budgets), Profile (avatar, data, Mis categorías).
+- [ ] Loading skeletons, empty states, error toasts; consistent Spanish copy everywhere (remove leftover English).
+- [ ] Screenshots of each screen (light + dark, mobile width) as evidence; deploy via Actions.
+
 ## Remaining work
 
-1. Free ports 3000/5430 (or remap), bring up `backend` stack, run migrations + seed.
-2. Push `feat/roadmap-v1` and open a PR.
-3. Confirm `CLIENT_PRO` interpretation (PRD §7 #1): retire role or keep as `CLIENT` alias.
-4. Deferred follow-ups: savings goals, native CSV save/share (Capacitor Filesystem/Share),
-   DeepWiki indexing.
-5. Set real `RESEND_API_KEY`, `RESEND_FROM`, `FRONTEND_URL`, `CORS_ORIGINS` in prod env.
+1. Phase 5 (deploy) first, so a live URL exists early; then Phase 6 (UI); each lands on `main` through a PR
+   and deploys via GitHub Actions.
+2. Confirm `CLIENT_PRO` interpretation (PRD §7 #1): retire role or keep as `CLIENT` alias.
+3. Deferred follow-ups: savings goals, native CSV save/share (Capacitor Filesystem/Share), DeepWiki indexing.
+4. Resend: set `RESEND_API_KEY` / `RESEND_FROM` when a sending domain is ready (reset emails are skipped until then).
+5. First admin in production: sign up, then promote that account to `ADMIN` (needs your email).
+6. Rotate the Vercel token that was pasted in chat once deploys are green.
