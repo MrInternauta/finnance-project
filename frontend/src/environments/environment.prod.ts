@@ -1,4 +1,4 @@
 export const environment = {
-  url: 'http://192.168.100.51:3000/',
+  url: 'https://finnance-api-mrinternautas-projects.vercel.app/',
   production: true,
 };

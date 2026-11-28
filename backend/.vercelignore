@@ -1,0 +1,20 @@
+# Kept out of uploads. dist/ and node_modules/ must stay in: a --prebuilt deploy uploads the
+# function's files from those folders
+.env*
+postgres_data
+files/*
+# The bundled fallback served by GET /image when an avatar is missing
+!files/images
+k8s
+*_2024*.json
+my_db.png
+buildspec.yaml
+cluster.yaml
+crds.yaml
+iam-policy.json
+docker-compose*.yml
+dockerfile*
+Procfile
+gulpfile.js
+nodecommand.config
+.vercel

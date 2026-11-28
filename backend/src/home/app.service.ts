@@ -10,6 +10,7 @@ import { CategoriesService } from '../movements/services/categories.service';
 import { MovementsService } from '../movements/services/movements.service';
 import { RolesService } from '../users/services/roles.service';
 import { UsersService } from '../users/services/users.service';
+import { ImageStorage, ImageType } from './image-storage';
 
 @Injectable()
 export class AppService {
@@ -18,6 +19,7 @@ export class AppService {
     private usersService: UsersService,
     private categoriesServices: CategoriesService,
     private productsServices: MovementsService,
+    private imageStorage: ImageStorage,
     @Inject(config.KEY) private configService: ConfigType<typeof config>
   ) {}
 
@@ -40,33 +42,32 @@ export class AppService {
         permissions: roles.role_client.permissions,
       });
 
-      const users = this.usersService.defaultValuesUser();
-
-      const admin = await this.usersService.create(users.admin);
-      const cashier = await this.usersService.create(users.cashier);
-      const client = await this.usersService.create(users.client);
-
-      console.log(admin, cashier, client);
-
-      admin.role = role_admin;
-      await this.usersService.update(admin.id, admin, true);
-
-      cashier.role = role_cashier;
-      await this.usersService.update(cashier.id, cashier, true);
-
-      client.role = role_client;
-      await this.usersService.update(client.id, client, true);
-
-      console.log(admin, cashier, client);
-
       const categories = this.categoriesServices.defaultValue();
       for (const item of categories) {
         await this.categoriesServices.create(item, { userId: 1, isAdmin: true });
       }
 
-      const products = this.productsServices.defaultProducts();
-      for (const item of products) {
-        await this.productsServices.create(item, item.userId);
+      //SEED_DEMO_DATA=false (production) seeds only roles and categories: no shared-password demo users
+      if (this.configService.seed_demo) {
+        const users = this.usersService.defaultValuesUser();
+
+        const admin = await this.usersService.create(users.admin);
+        const cashier = await this.usersService.create(users.cashier);
+        const client = await this.usersService.create(users.client);
+
+        admin.role = role_admin;
+        await this.usersService.update(admin.id, admin, true);
+
+        cashier.role = role_cashier;
+        await this.usersService.update(cashier.id, cashier, true);
+
+        client.role = role_client;
+        await this.usersService.update(client.id, client, true);
+
+        const products = this.productsServices.defaultProducts();
+        for (const item of products) {
+          await this.productsServices.create(item, item.userId);
+        }
       }
 
       return {
@@ -87,16 +88,18 @@ export class AppService {
    * @returns {object} Retorna de respuesta al cliente en formato FILE
    */
   public async getImage(type = 'user', img: string, res: Response) {
-    const pathImg = path.join(__dirname, `../../${this.configService.IMAGES_PATH}/${type}/${img}`);
-
-    if (fs.existsSync(pathImg)) {
-      res.sendFile(pathImg);
-    } else {
-      const noImagePath = path.join(
-        __dirname,
-        `../../${this.configService.IMAGES_PATH}` + `/${type}/` + 'no-image.jpg'
-      );
+    const stored = await this.imageStorage.read(type as ImageType, img);
+    if (stored) {
+      res.type(stored.contentType);
+      stored.stream.pipe(res);
+      return;
+    }
+    //The bundled fallback avatar travels with the function files (files/images in vercel.json)
+    const noImagePath = path.join(__dirname, `../../${this.configService.IMAGES_PATH}` + `/${type}/` + 'no-image.jpg');
+    if (fs.existsSync(noImagePath)) {
       res.sendFile(noImagePath);
+    } else {
+      res.status(404).end();
     }
   }
 
@@ -110,18 +113,13 @@ export class AppService {
         throw new BadRequestException('User was not found');
       }
       const nombreArchivo = `${id}.${extension}`;
-      this.removeFile(path.join(__dirname, `../../${this.configService.IMAGES_PATH}/${'user'}/${user?.image}`), 'user');
-
-      const pathImagen = path.join(__dirname, `../../${this.configService.IMAGES_PATH}/${'user'}/${nombreArchivo}`);
-      fs.writeFile(pathImagen, file.buffer, async err => {
-        if (err) {
-          throw new BadRequestException('Error al actualizar');
-        }
-        console.log('The file was saved!', pathImagen);
-        const newUser = await this.usersService.update(Number(id), { ...user, image: nombreArchivo });
-        delete newUser.password;
-        res.json(newUser);
-      });
+      if (user.image) {
+        await this.imageStorage.remove('user', user.image);
+      }
+      await this.imageStorage.save('user', nombreArchivo, file.buffer, file.mimetype);
+      const newUser = await this.usersService.update(Number(id), { ...user, image: nombreArchivo });
+      delete newUser.password;
+      res.json(newUser);
     } catch (error) {
       console.log(error);
       throw new BadRequestException();
@@ -137,13 +135,6 @@ export class AppService {
 
     if (extensionesValidas.indexOf(extension) < 0) {
       throw new BadRequestException('Las extensiones permitidas son ' + extensionesValidas.join(', '));
-    }
-  }
-
-  private removeFile(nameImage, type = 'user') {
-    const pathImagen = path.join(__dirname, `../../${this.configService.IMAGES_PATH}/${type}/${nameImage}`);
-    if (fs.existsSync(pathImagen)) {
-      fs.unlinkSync(pathImagen);
     }
   }
 }

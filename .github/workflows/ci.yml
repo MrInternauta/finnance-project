@@ -11,13 +11,8 @@ env:
   JWT_SECRET: ci-jwt-secret
   JWT_EXPIRES_IN: 1h
   IMAGES_PATH: ./uploads
-  POSTGRES_DB: finnance_test
-  POSTGRES_USER: finnance
-  POSTGRES_PASSWORD: finnance
-  POSTGRES_HOST: localhost
-  POSTGRES_PORT: 5432
-  POSTGRES_HOST_EXTERNAL: localhost
-  POSTGRES_PORT_EXTERNAL: 5432
+  DATABASE_URL: postgres://postgres@localhost:5432/finnance_test
+  DATABASE_URL_UNPOOLED: postgres://postgres@localhost:5432/finnance_test
 
 jobs:
   backend:
@@ -26,13 +21,13 @@ jobs:
       postgres:
         image: postgres:14
         env:
-          POSTGRES_USER: finnance
-          POSTGRES_PASSWORD: finnance
+          #A container that lives for this job only and listens on the runner alone: no password
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: finnance_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U finnance -d finnance_test"
+          --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5

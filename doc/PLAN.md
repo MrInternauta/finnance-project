@@ -95,32 +95,35 @@ production database is a **new Neon Postgres** for Finnance (Vercel Marketplace)
 
 Backend (`backend/`):
 
-- [ ] `src/setup.ts` with `configureApp(app)` (prefix, ValidationPipe, serializer, Swagger, CORS) shared by
+- [x] `src/setup.ts` with `configureApp(app)` (prefix, ValidationPipe, serializer, Swagger, CORS) shared by
       `main.ts` and a new `src/serverless.ts` (cached Express handler, `import 'pg'`); `api/index.js` +
       `vercel.json` (rewrite all paths to the function, include `dist/**` and `swagger-ui-dist`) + `.vercelignore`.
-- [ ] Config: `DATABASE_URL` / `DATABASE_URL_UNPOOLED` / `POSTGRES_SSL` in config.ts, Joi, database.module.ts and
+- [x] Config: `DATABASE_URL` / `DATABASE_URL_UNPOOLED` / `POSTGRES_SSL` in config.ts, Joi, database.module.ts and
       data-source.ts (fall back to the `POSTGRES_*` values locally).
-- [ ] Images: store in Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, local disk otherwise.
-- [ ] Production seed: roles + categories only (`SEED_DEMO_DATA=false` skips the demo users with the shared
+- [x] Images: store in Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, local disk otherwise.
+- [x] Production seed: roles + categories only (`SEED_DEMO_DATA=false` skips the demo users with the shared
       password and the sample movements).
 
 Infrastructure:
 
-- [ ] Vercel projects `finnance-api` and `finnance-web` in `mrinternautas-projects`.
-- [ ] Neon database attached to `finnance-api`; Blob store attached to `finnance-api`.
-- [ ] Env on `finnance-api`: random `JWT_SECRET` and `API_KEY`, `JWT_EXPIRES_IN`, `POSTGRES_SSL`, `FRONTEND_URL`,
+- [x] Vercel projects `finnance-api` and `finnance-web` in `mrinternautas-projects`.
+- [x] Neon database attached to `finnance-api`; Blob store attached to `finnance-api`.
+- [x] Env on `finnance-api`: random `JWT_SECRET` and `API_KEY`, `JWT_EXPIRES_IN`, `POSTGRES_SSL`, `FRONTEND_URL`,
       `CORS_ORIGINS` (web domain + `capacitor://localhost` + `http://localhost`), `SEED_DEMO_DATA=false`.
-- [ ] Migrations + seed against Neon; smoke test sign-up → login → movement → summary on the live URL.
+- [x] Migrations + seed against Neon; smoke test sign-up → login → movement → summary on the live URL.
+      Live: API https://finnance-api-mrinternautas-projects.vercel.app,
+      web https://finnance-web-mrinternautas-projects.vercel.app.
 
 Frontend (`frontend/`):
 
-- [ ] `environment.prod.ts` → live API URL; `vercel.json` with SPA fallback to `index.html`, output `www/browser`.
+- [x] `environment.prod.ts` → live API URL; `vercel.json` with SPA fallback to `index.html`, output `www/browser`.
 
 GitHub Actions:
 
-- [ ] `deploy-api.yml`: on push to `main` after tests → migrations on Neon (unpooled URL) → `vercel pull/build/deploy --prebuilt --prod`.
-- [ ] `deploy-web.yml`: on push to `main` touching `frontend/**` → `vercel build/deploy --prebuilt --prod`.
-- [ ] Repo secrets: `VERCEL_TOKEN` (set), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_API`, `VERCEL_PROJECT_ID_WEB`, `DATABASE_URL_UNPOOLED`.
+- [x] `deploy-api.yml`: on push to `main` after tests → migrations on Neon (unpooled URL) → `vercel pull/build/deploy --prebuilt --prod`.
+- [x] `deploy-web.yml`: after green CI on `main` → `vercel build/deploy --prebuilt --prod`
+      (runs on every green main build; `workflow_run` cannot filter by path).
+- [x] Repo secrets: `VERCEL_TOKEN` (set), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_API`, `VERCEL_PROJECT_ID_WEB`, `DATABASE_URL_UNPOOLED`.
 
 ## Phase 6 — Full visual polish (UI)
 
@@ -135,8 +138,8 @@ GitHub Actions:
 
 ## Remaining work
 
-1. Phase 5 (deploy) first, so a live URL exists early; then Phase 6 (UI); each lands on `main` through a PR
-   and deploys via GitHub Actions.
+1. Phase 5 (deploy) is live on Vercel; Phase 6 (UI) next — lands on `main` through a PR and deploys via
+   GitHub Actions.
 2. Confirm `CLIENT_PRO` interpretation (PRD §7 #1): retire role or keep as `CLIENT` alias.
 3. Deferred follow-ups: savings goals, native CSV save/share (Capacitor Filesystem/Share), DeepWiki indexing.
 4. Resend: set `RESEND_API_KEY` / `RESEND_FROM` when a sending domain is ready (reset emails are skipped until then).

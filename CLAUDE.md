@@ -383,7 +383,45 @@ docker-compose up -d                     # retry
 
 ### CI/CD
 
-`buildspec.yaml` — AWS CodeBuild pipeline.
+- `.github/workflows/ci.yml` — build, unit tests, e2e (Postgres service, trust auth), lint on push/PR to main.
+- `.github/workflows/deploy-api.yml` — after CI succeeds on main (`workflow_run`): migrations on Neon
+  (`DATABASE_URL_UNPOOLED`) then `vercel pull/build/deploy --prebuilt --prod` in `backend/`.
+- `.github/workflows/deploy-web.yml` — after CI succeeds on main: `vercel build/deploy --prebuilt --prod` in `frontend/`.
+- `buildspec.yaml` — legacy AWS CodeBuild pipeline (unused).
+- `.github/workflows/deploy.yml` — legacy Docker Hub deploy (unused).
+
+### Deployment (Vercel)
+
+| Piece           | Where                                                            |
+| --------------- | ---------------------------------------------------------------- |
+| API             | `finnance-api` project → https://finnance-api-mrinternautas-projects.vercel.app (`/docs` = Swagger) |
+| Web app         | `finnance-web` project → https://finnance-web-mrinternautas-projects.vercel.app |
+| Database        | Neon Postgres `finnance-db` (Vercel Marketplace, free plan)      |
+| Avatar storage  | Vercel Blob `finnance-images` (private store, iad1)              |
+
+- API is a single serverless function: `backend/api/index.js` → `dist/serverless.js`
+  (`src/serverless.ts` + `src/setup.ts`, same `configureApp` as `main.ts`). `vercel.json` rewrites all
+  paths to it and bundles `dist/**` + `files/images/**` (the `no-image.jpg` fallback).
+- Database config prefers `DATABASE_URL`/`DATABASE_URL_UNPOOLED` + `POSTGRES_SSL` (Neon) and falls
+  back to the `POSTGRES_*` values locally. Migrations always use the unpooled URL.
+- Avatars go to Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, local disk otherwise
+  (`src/home/image-storage.ts`, `ImageStorage` provider in `app.module.ts`).
+- Seed endpoint on production seeds only roles + categories (`SEED_DEMO_DATA=false` skips demo users
+  and sample movements).
+- Vercel Authentication (deployment protection) is disabled on both projects so the API is public.
+- Production env vars live on the `finnance-api` project (Neon + Blob inject theirs automatically):
+  `JWT_SECRET`, `API_KEY` (random, needed to call `/setDefaultValues`), `JWT_EXPIRES_IN`,
+  `POSTGRES_SSL`, `IMAGES_PATH`, `SEED_DEMO_DATA`, `FRONTEND_URL`, `CORS_ORIGINS`.
+- Repo secrets for Actions: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_API`,
+  `VERCEL_PROJECT_ID_WEB`, `DATABASE_URL_UNPOOLED`.
+
+**Run migrations against production** (from `backend/`):
+
+```bash
+vercel env pull /tmp/finnance-prod.env --environment=production --scope mrinternautas-projects
+set -a && . /tmp/finnance-prod.env && set +a
+POSTGRES_SSL=true npm run migrations:run   # then delete /tmp/finnance-prod.env
+```
 
 ### Database & Migrations
 
@@ -413,13 +451,18 @@ npm run migrations:revert     # rollback last
 API_KEY
 JWT_SECRET
 JWT_EXPIRES_IN
-POSTGRES_USER
+DATABASE_URL          (optional — hosted Postgres; replaces the POSTGRES_* set below)
+DATABASE_URL_UNPOOLED (optional — direct URL used by migrations; falls back to DATABASE_URL)
+POSTGRES_SSL          (optional — 'true' for Neon/hosted Postgres)
+POSTGRES_USER         (required only when DATABASE_URL is unset, same for the rest)
 POSTGRES_PASSWORD
 POSTGRES_PORT
 POSTGRES_HOST
 POSTGRES_HOST_EXTERNAL
 POSTGRES_PORT_EXTERNAL
 IMAGES_PATH
+BLOB_READ_WRITE_TOKEN (optional — Vercel Blob store; unset keeps avatars on local disk)
+SEED_DEMO_DATA        (optional — 'false' seeds only roles + categories)
 RESEND_API_KEY   (optional — password reset emails)
 RESEND_FROM      (optional — e.g. "Finnance <no-reply@yourdomain>")
 FRONTEND_URL     (optional — used to build reset links)
