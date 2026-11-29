@@ -33,8 +33,8 @@
 
 	--ion-color-warning: #f59e0b;
 	--ion-color-warning-rgb: 245,158,11;
-	--ion-color-warning-contrast: #ffff;
-	--ion-color-warning-contrast-rgb: 255,255,255;
+	--ion-color-warning-contrast: #000000;
+	--ion-color-warning-contrast-rgb: 0,0,0;
 	--ion-color-warning-shade: #d88b0a;
 	--ion-color-warning-tint: #f6a823;
 
@@ -52,12 +52,12 @@
 	--ion-color-medium-shade: #3e4b5c;
 	--ion-color-medium-tint: #596678;
 
-	--ion-color-light: #ffff;
-	--ion-color-light-rgb: 0,255,255;
-	--ion-color-light-contrast: #ffff;
-	--ion-color-light-contrast-rgb: 255,255,255;
-	--ion-color-light-shade: #00e0e0;
-	--ion-color-light-tint: #1affff;
+	--ion-color-light: #f1f5f9;
+	--ion-color-light-rgb: 241,245,249;
+	--ion-color-light-contrast: #0f172a;
+	--ion-color-light-contrast-rgb: 15,23,42;
+	--ion-color-light-shade: #d4d8dc;
+	--ion-color-light-tint: #f2f6fa;
 
 	--ion-color-dark: #000;
 	--ion-color-dark-rgb: 0,0,0;
@@ -105,8 +105,8 @@
 
 	--ion-color-warning: #f59e0b;
 	--ion-color-warning-rgb: 245,158,11;
-	--ion-color-warning-contrast: #ffff;
-	--ion-color-warning-contrast-rgb: 255,255,255;
+	--ion-color-warning-contrast: #000000;
+	--ion-color-warning-contrast-rgb: 0,0,0;
 	--ion-color-warning-shade: #d88b0a;
 	--ion-color-warning-tint: #f6a823;
 
@@ -117,12 +117,12 @@
 	--ion-color-danger-shade: #c22121;
 	--ion-color-danger-tint: #e03c3c;
 
-	--ion-color-medium: #ffff;
-	--ion-color-medium-rgb: 0,15,255;
-	--ion-color-medium-contrast: #ffffff;
-	--ion-color-medium-contrast-rgb: 255,255,255;
-	--ion-color-medium-shade: #000de0;
-	--ion-color-medium-tint: #1a27ff;
+	--ion-color-medium: #94a3b8;
+	--ion-color-medium-rgb: 148,163,184;
+	--ion-color-medium-contrast: #0f172a;
+	--ion-color-medium-contrast-rgb: 15,23,42;
+	--ion-color-medium-shade: #8290a2;
+	--ion-color-medium-tint: #9faebf;
 
 	--ion-color-light: #475569;
 	--ion-color-light-rgb: 71,85,105;
@@ -225,4 +225,11 @@
 
     --ion-card-background: #1e1e1e;
   }
+}
+
+/** Finnance design tokens **/
+:root {
+  --ion-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --app-radius-card: 16px;
+  --app-radius-control: 12px;
 }

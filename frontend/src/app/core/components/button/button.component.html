@@ -1,23 +1,24 @@
 <button
-  [disabled]="disabled"
+  [type]="type"
+  [disabled]="disabled || loading"
   (click)="click()"
-  class="relative disabled:opacity-70 disabled:cursor-not-allowed rounded-lg hover:opacity-80 transition w-full"
+  class="relative flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed rounded-xl hover:opacity-90 transition w-full"
   [ngClass]="{
-    'bg-white border-red-500 text-red-500': outline,
-    'bg-red-500 border-red-500 text-white': !outline,
-    'py-1 text-sm font-light border-[1px]': size === 'small',
-    'py-3 text-md font-semibold border-2': size !== 'small'
+    'bg-white border-brand text-brand': outline,
+    'bg-brand border-brand text-white': !outline,
+    'py-1.5 text-sm font-medium border': size === 'small',
+    'py-3 text-base font-semibold border-2': size !== 'small'
   }"
 >
+  <ion-spinner *ngIf="loading" name="crescent" class="h-5 w-5"></ion-spinner>
   <ion-icon
-    *ngIf="icon"
+    *ngIf="icon && !loading"
     [name]="icon"
-    [size]="size"
-    class="absolute left-4 top-3"
+    class="absolute left-4"
     [ngClass]="{
-      'left-2 top-[5px]': size === 'small',
-      'left-4 top-2': size !== 'small'
+      'text-lg': size === 'small',
+      'text-xl': size !== 'small'
     }"
   ></ion-icon>
-  {{ label }}
+  {{ loading ? 'Cargando…' : label }}
 </button>

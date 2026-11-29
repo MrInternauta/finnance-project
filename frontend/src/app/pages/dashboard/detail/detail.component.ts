@@ -3,6 +3,7 @@ import { AlertController, ModalController } from '@ionic/angular';
 import { Subscription } from 'rxjs';
 
 import { Router } from '@angular/router';
+import { categoryMeta, CategoryMeta } from '../../../core/constants';
 import { ISelectItem } from '../../../core/models/iselect.item';
 import { ModalInfoService } from '../../../core/services/modal.service';
 import { PictureService } from '../../../core/services/picture.service';
@@ -34,6 +35,15 @@ export class DetailComponent implements OnDestroy, OnInit {
     public router: Router
   ) {
     this.getCategories();
+  }
+
+  metaOf(name?: string | null): CategoryMeta {
+    return categoryMeta(name);
+  }
+
+  public onTypeChange(event: any) {
+    this.outcome = event?.detail?.value === 'expense';
+    this.didSomeChange = true;
   }
 
   get isValidForm() {
@@ -157,7 +167,7 @@ export class DetailComponent implements OnDestroy, OnInit {
       .subscribe(
         (response: ArticleItemResponse) => {
           console.log(response);
-          this.modalInfoService.success('Success!', 'Movement saved successfully');
+          this.modalInfoService.success('¡Listo!', 'Movimiento guardado correctamente');
           this.removeSubscription();
           this.modalCtrl.dismiss(response, 'confirm');
           //move to dashboard page and refresh the list
@@ -207,6 +217,30 @@ export class DetailComponent implements OnDestroy, OnInit {
     if (!this.description) {
       this.description = '';
     }
+  }
+
+  async remove() {
+    const alert = await this.alertController.create({
+      header: 'Eliminar movimiento',
+      message: '¿Eliminar este movimiento? Esta acción no se puede deshacer.',
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        {
+          text: 'Eliminar',
+          role: 'destructive',
+          handler: () => {
+            this.productService.deleteProduct(String(this.productService.product?.id)).subscribe({
+              next: () => {
+                this.removeSubscription();
+                this.router.navigate(['tabs', 'tab1']);
+              },
+              error: () => this.modalInfoService.error('No se pudo eliminar el movimiento', ''),
+            });
+          },
+        },
+      ],
+    });
+    await alert.present();
   }
 
   removeSubscription() {

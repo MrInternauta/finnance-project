@@ -1,9 +1,9 @@
 <ion-header [translucent]="false" class="ion-no-border">
   <ion-toolbar>
-    <ion-title> Historial de movimientos</ion-title>
-    <!-- <ion-buttons slot="end">
-      <app-filter-popover></app-filter-popover>
-    </ion-buttons> -->
+    <ion-title>
+      <p class="text-sm font-normal text-slate-500 dark:text-slate-400">Hola, {{ authService.user?.name || 'bienvenido' }}</p>
+      <p class="text-lg font-bold">{{ balance | currency }}</p>
+    </ion-title>
   </ion-toolbar>
 
   <ion-toolbar>
@@ -39,66 +39,82 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <div class="flex min-h-full flex-col justify-start px-4 py-4 lg:px-6">
-    <div class="sm:mx-auto sm:w-full sm:max-w-sm md:max-w-md">
-      <ion-card color="success" id="income">
-        <ion-card-content> Ingresos {{totalIncome | currency}}</ion-card-content>
-      </ion-card>
+  <div class="min-h-full px-4 py-4 lg:px-6">
+    <div class="mx-auto w-full max-w-md space-y-4">
 
-      <ion-card color="danger">
-        <ion-card-content> Gastos {{totalOutcome | currency}}</ion-card-content>
-      </ion-card>
-
-      <ion-card [color]="balance >= 0 ? 'success' : 'danger'">
-        <ion-card-content> Balance {{balance | currency}}</ion-card-content>
-      </ion-card>
-
-      <canvas
-        *ngIf="true"
-        baseChart
-        class="chart"
-        [data]="lineChartData"
-        [options]="lineChartOptions"
-        [type]="lineChartType"
-        (chartHover)="chartHovered($event)"
-        (chartClick)="chartClicked($event)"></canvas>
-
-      <h3 class="mt-4 text-center text-lg font-semibold" *ngIf="hasExpenseByCategory">Gastos por categoría</h3>
-      <canvas
-        *ngIf="hasExpenseByCategory"
-        baseChart
-        class="chart"
-        [data]="doughnutChartData"
-        [options]="doughnutChartOptions"
-        [type]="doughnutChartType"></canvas>
-
-      <div *ngIf="!historyWorkout?.length" class="flex min-h-full flex-col justify-center">
-        <div class="sm:mx-auto sm:w-full sm:max-w-sm md:max-w-md">
-          <h2 class="mt-4 text-center text-2xl font-bold leading-9 tracking-tight text-gray-900">Sin movimientos!</h2>
-        </div>
+      <div class="grid grid-cols-3 gap-3">
+        <app-stat-card label="Ingresos" tone="income" icon="arrow-down-circle-outline" iconColor="#059669" [amount]="totalIncome"></app-stat-card>
+        <app-stat-card label="Gastos" tone="expense" icon="arrow-up-circle-outline" iconColor="#e11d48" [amount]="totalOutcome"></app-stat-card>
+        <app-stat-card label="Balance" [tone]="balance >= 0 ? 'income' : 'expense'" icon="wallet-outline" iconColor="#64748b" [amount]="balance"></app-stat-card>
       </div>
-      <ion-list *ngIf="historyWorkout?.length">
-        <ng-container *ngFor="let workout of historyWorkout">
-          <ion-item detail="true" class="w-full" (click)="onItemClicked(workout)">
-            <ion-badge slot="end" [color]=" workout?.income ? 'success': 'danger' "
-              >{{workout?.quantity | currency}}</ion-badge
-            >
-            <div class="flex flex-col mb-2">
-              <p class="font-bold leading-9 tracking-tight mb-1 uppercase">{{workout?.name}}</p>
-              <ion-label>
-                <p *ngIf="workout?.category">Categoria: {{ workout?.category?.name }}</p>
-                <p *ngIf="workout?.description">Descripcion: {{ workout?.description }}</p>
-                <p>Fecha: {{workout?.date | date}}</p>
-              </ion-label>
-            </div>
-          </ion-item>
-        </ng-container>
-      </ion-list>
+
+      <app-skeleton-list *ngIf="loading" [count]="6"></app-skeleton-list>
+
+      <ng-container *ngIf="!loading">
+        <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+          <h3 class="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Ingresos vs gastos</h3>
+          <canvas
+            *ngIf="historyWorkout.length; else noChartData"
+            baseChart
+            class="chart"
+            [data]="lineChartData"
+            [options]="lineChartOptions"
+            [type]="lineChartType"
+            (chartHover)="chartHovered($event)"
+            (chartClick)="chartClicked($event)"></canvas>
+          <ng-template #noChartData>
+            <app-empty-state icon="stats-chart-outline" title="Sin datos" message="Agrega movimientos para ver la gráfica"></app-empty-state>
+          </ng-template>
+        </div>
+
+        <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+          <h3 class="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Gastos por categoría</h3>
+          <canvas
+            *ngIf="hasExpenseByCategory; else noDoughnut"
+            baseChart
+            class="chart"
+            [data]="doughnutChartData"
+            [options]="doughnutChartOptions"
+            [type]="doughnutChartType"></canvas>
+          <ng-template #noDoughnut>
+            <app-empty-state icon="pie-chart-outline" title="Sin gastos" message="No hay gastos en este periodo"></app-empty-state>
+          </ng-template>
+        </div>
+
+        <app-empty-state
+          *ngIf="!historyWorkout.length"
+          icon="receipt-outline"
+          title="Sin movimientos"
+          message="No hay movimientos en este periodo. Toca + para agregar el primero."></app-empty-state>
+
+        <div *ngFor="let group of groupedMovements" class="space-y-2">
+          <p class="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ group.label }}</p>
+          <div class="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:divide-slate-700 dark:bg-slate-800 dark:ring-slate-700">
+            <button
+              *ngFor="let workout of group.items"
+              (click)="onItemClicked(workout)"
+              class="flex w-full items-center gap-3 p-4 text-left transition hover:bg-slate-50 dark:hover:bg-slate-700">
+              <div
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                [style.background-color]="metaOf(workout?.category?.name).color + '1a'">
+                <ion-icon [name]="metaOf(workout?.category?.name).icon" [style.color]="metaOf(workout?.category?.name).color" class="text-xl"></ion-icon>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-semibold text-slate-800 dark:text-slate-100">{{ workout?.name }}</p>
+                <p class="truncate text-xs text-slate-500 dark:text-slate-400">{{ metaOf(workout?.category?.name).label }}</p>
+              </div>
+              <p class="shrink-0 font-semibold" [ngClass]="workout?.income ? 'text-income' : 'text-expense'">
+                {{ workout?.income ? '+' : '−' }}{{ workout?.quantity | currency }}
+              </p>
+            </button>
+          </div>
+        </div>
+      </ng-container>
     </div>
   </div>
 
   <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-    <ion-fab-button color="success" class="mb-4" routerLink="/tabs/tab1/detail">
+    <ion-fab-button routerLink="/tabs/tab1/detail">
       <ion-icon name="add-outline"></ion-icon>
     </ion-fab-button>
   </ion-fab>

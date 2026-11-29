@@ -1,11 +1,14 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  darkMode: 'class',
+  darkMode: 'media',
   important: true,
   content: ['./src/**/*.{html,ts}', './projects/**/*.{html,ts}'],
   theme: {
     extend: {
       colors: {
+        brand: '#dc2626',
+        income: '#059669',
+        expense: '#e11d48',
         primary: '#8231D3',
         secondary: '#5840FF',
         success: '#01B81A',
@@ -86,7 +89,8 @@ module.exports = {
         10: '10px',
       },
       fontFamily: {
-        jost: ['Jost', 'sans-serif'],
+        sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        jost: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
       },
       fontSize: {
         10: ['10px', '14px'],

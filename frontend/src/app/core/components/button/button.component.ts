@@ -1,22 +1,23 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 @Component({
   selector: 'app-button',
   templateUrl: './button.component.html',
   styleUrls: ['./button.component.scss'],
 })
-export class ButtonComponent implements OnInit {
+export class ButtonComponent {
   @Input() label!: string;
   @Output() clicked = new EventEmitter<string>();
   @Input() disabled?: boolean;
   @Input() outline?: boolean;
   @Input() size?: 'small' | 'large' = 'small';
   @Input() icon?: string;
-  constructor() {}
+  @Input() type: 'button' | 'submit' = 'button';
+  @Input() loading?: boolean;
 
-  ngOnInit() {
-    return;
-    //do nothing
+  click() {
+    if (!this.disabled && !this.loading) {
+      this.clicked.emit(this.label);
+    }
   }
-  click() {}
 }

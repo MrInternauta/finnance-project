@@ -24,70 +24,85 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <div class="flex min-h-full flex-col justify-start px-4 py-4 lg:px-6">
-    <div class="sm:mx-auto sm:w-full sm:max-w-sm md:max-w-md">
+  <div class="min-h-full px-4 py-4 lg:px-6">
+    <div class="mx-auto w-full max-w-md space-y-4">
 
-      <canvas
-        *ngIf="months.length"
-        baseChart
-        class="chart"
-        [data]="barChartData"
-        [options]="barChartOptions"
-        [type]="barChartType"></canvas>
+      <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+        <h3 class="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Ingresos vs gastos por mes</h3>
+        <canvas
+          *ngIf="months.length; else noMonths"
+          baseChart
+          class="chart"
+          [data]="barChartData"
+          [options]="barChartOptions"
+          [type]="barChartType"></canvas>
+        <ng-template #noMonths>
+          <app-empty-state icon="bar-chart-outline" title="Sin movimientos" message="No hay movimientos en el periodo seleccionado"></app-empty-state>
+        </ng-template>
+      </div>
 
-      <p *ngIf="!months.length" class="text-center text-gray-500 mt-6">Sin movimientos en el periodo</p>
+      <div *ngIf="months.length" class="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:divide-slate-700 dark:bg-slate-800 dark:ring-slate-700">
+        <div *ngFor="let month of months" class="flex items-center justify-between p-4">
+          <div>
+            <p class="font-semibold capitalize text-slate-800 dark:text-slate-100">{{ month.month }}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              <span class="text-income">+{{ month.income | currency }}</span>
+              ·
+              <span class="text-expense">−{{ month.expense | currency }}</span>
+            </p>
+          </div>
+          <p class="font-semibold" [ngClass]="month.balance >= 0 ? 'text-income' : 'text-expense'">{{ month.balance | currency }}</p>
+        </div>
+      </div>
 
-      <ion-list *ngIf="months.length" class="mt-4">
-        <ion-item *ngFor="let month of months">
-          <ion-label>
-            <h3>{{ month.month }}</h3>
-            <p>Ingresos {{ month.income | currency }} · Gastos {{ month.expense | currency }}</p>
-          </ion-label>
-          <ion-note slot="end" [color]="month.balance >= 0 ? 'success' : 'danger'">
-            {{ month.balance | currency }}
-          </ion-note>
-        </ion-item>
-      </ion-list>
-
-      <div class="mt-8 w-full">
-        <div class="flex items-center justify-between mb-2">
-          <h3 class="text-lg font-semibold">Presupuestos</h3>
-          <ion-button size="small" fill="outline" (click)="addBudget()">Agregar</ion-button>
+      <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+        <div class="mb-3 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Presupuestos</h3>
+          <button type="button" (click)="addBudget()" class="flex items-center gap-1 text-sm font-semibold text-brand hover:opacity-80">
+            <ion-icon name="add-circle-outline"></ion-icon> Agregar
+          </button>
         </div>
 
-        <ion-list *ngIf="budgets.length">
-          <ion-item *ngFor="let budget of budgets">
-            <ion-label class="ion-text-wrap">
-              <h3>{{ budget.category?.name }}</h3>
-              <p>{{ budget.spent | currency }} de {{ budget.amount | currency }}</p>
-              <ion-progress-bar
-                class="mt-2"
-                [color]="budgetColor(budget)"
-                [value]="budgetPercent(budget) / 100">
-              </ion-progress-bar>
-              <p *ngIf="budget.remaining < 0" class="text-red-600">Excedido por {{ -budget.remaining | currency }}</p>
-            </ion-label>
-            <ion-buttons slot="end">
-              <ion-button fill="clear" (click)="editBudget(budget)">
-                <ion-icon slot="icon-only" name="create-outline"></ion-icon>
-              </ion-button>
-              <ion-button fill="clear" color="danger" (click)="deleteBudget(budget)">
-                <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-              </ion-button>
-            </ion-buttons>
-          </ion-item>
-        </ion-list>
-        <p *ngIf="!budgets.length" class="text-center text-gray-500">Sin presupuestos. Agrega uno por categoría.</p>
+        <app-empty-state
+          *ngIf="!budgets.length"
+          icon="calculator-outline"
+          title="Sin presupuestos"
+          message="Agrega un presupuesto por categoría para controlar tus gastos"></app-empty-state>
+
+        <div class="space-y-4">
+          <div *ngFor="let budget of budgets">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <ion-icon [name]="metaOf(budget.category?.name).icon" [style.color]="metaOf(budget.category?.name).color" class="text-lg"></ion-icon>
+                <p class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ metaOf(budget.category?.name).label }}</p>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" (click)="editBudget(budget)" class="p-1 text-slate-400 hover:text-slate-600">
+                  <ion-icon name="create-outline" class="text-lg"></ion-icon>
+                </button>
+                <button type="button" (click)="deleteBudget(budget)" class="p-1 text-expense hover:opacity-80">
+                  <ion-icon name="trash-outline" class="text-lg"></ion-icon>
+                </button>
+              </div>
+            </div>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ budget.spent | currency }} de {{ budget.amount | currency }}</p>
+            <ion-progress-bar
+              class="mt-1"
+              [color]="budgetColor(budget)"
+              [value]="budgetPercent(budget) / 100">
+            </ion-progress-bar>
+            <p *ngIf="budget.remaining < 0" class="mt-1 text-xs font-medium text-expense">Excedido por {{ -budget.remaining | currency }}</p>
+          </div>
+        </div>
       </div>
 
-      <div class="mt-6 text-center">
-        <app-button
-          [outline]="true"
-          [label]="'Exportar CSV'"
-          size="large"
-          (click)="exportCsv()"
-        ></app-button>
-      </div>
+      <app-button
+        [outline]="true"
+        [label]="'Exportar CSV'"
+        icon="download-outline"
+        size="large"
+        (clicked)="exportCsv()"
+      ></app-button>
     </div>
   </div>
 </ion-content>

@@ -6,6 +6,8 @@ import { default as Annotation } from 'chartjs-plugin-annotation';
 import { BaseChartDirective } from 'ng2-charts';
 import { Subscription } from 'rxjs';
 
+import { AuthService } from '../../auth/services/auth.service';
+import { categoryMeta, CategoryMeta } from '../../core/constants';
 import { AppState } from '../../core/state/app.reducer';
 import { ArticleItemResponse, MovementSummary } from './models';
 import { ProductsFilterDto } from './models/productFilter.dto';
@@ -39,13 +41,15 @@ export class Tab1Page implements OnInit, OnDestroy {
   public summary: MovementSummary | null = null;
   public period: PeriodKey = 'month';
   public incomeFilter: IncomeFilter = 'all';
+  public loading = true;
   private subscription$ = new Subscription();
 
   constructor(
     public router: Router,
     public activatedRoute: ActivatedRoute,
     public readonly productService: WorkoutService,
-    private store: Store<AppState>
+    private store: Store<AppState>,
+    public authService: AuthService
   ) {
     Chart.register(Annotation);
   }
@@ -121,6 +125,7 @@ export class Tab1Page implements OnInit, OnDestroy {
     this.subscription$.add(
       this.store.select(selectMovements).subscribe(movements => {
         this.historyWorkout = movements || [];
+        this.loading = false;
         this.lineChartData.datasets[0].data = this.historyWorkout.map(item => (item.income ? item.quantity : 0));
         this.lineChartData.datasets[1].data = this.historyWorkout.map(item => (!item.income ? item.quantity : 0));
         this.lineChartData.labels = this.historyWorkout.map(item => {
@@ -173,6 +178,34 @@ export class Tab1Page implements OnInit, OnDestroy {
     return (this.summary?.byCategory || []).some(item => item.expense > 0);
   }
 
+  metaOf(name?: string | null): CategoryMeta {
+    return categoryMeta(name);
+  }
+
+  get groupedMovements(): { label: string; items: ArticleItemResponse[] }[] {
+    const groups = new Map<string, ArticleItemResponse[]>();
+    for (const item of this.historyWorkout) {
+      const label = this.dayLabel(item.date);
+      const list = groups.get(label) || [];
+      list.push(item);
+      groups.set(label, list);
+    }
+    return Array.from(groups.entries()).map(([label, items]) => ({ label, items }));
+  }
+
+  private dayLabel(dateStr: string | Date): string {
+    const date = new Date(dateStr);
+    const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diff = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86400000);
+    if (diff === 0) {
+      return 'Hoy';
+    }
+    if (diff === 1) {
+      return 'Ayer';
+    }
+    return date.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+
   onPeriodChange(event: any) {
     this.period = event?.detail?.value || 'month';
     this.reload();
@@ -208,6 +241,7 @@ export class Tab1Page implements OnInit, OnDestroy {
   }
 
   reload() {
+    this.loading = true;
     const params: ProductsFilterDto = { ...this.periodRange(), limit: 500 };
     if (this.incomeFilter !== 'all') {
       params.income = this.incomeFilter === 'income';

@@ -13,6 +13,19 @@
 
   <div class="flex min-h-full flex-col justify-center px-6 py-12 lg:px-8">
     <div class="sm:mx-auto sm:w-full sm:max-w-sm md:max-w-md">
+      <ion-segment [value]="outcome ? 'expense' : 'income'" (ionChange)="onTypeChange($event)">
+        <ion-segment-button value="income">
+          <ion-label class="flex items-center justify-center gap-2">
+            <ion-icon name="arrow-down-circle-outline" class="text-income"></ion-icon> Ingreso
+          </ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="expense">
+          <ion-label class="flex items-center justify-center gap-2">
+            <ion-icon name="arrow-up-circle-outline" class="text-expense"></ion-icon> Gasto
+          </ion-label>
+        </ion-segment-button>
+      </ion-segment>
+
       <div class="flex mt-4 w-full">
         <div class="w-full">
           <app-input
@@ -40,7 +53,7 @@
       </div>
 
       <div class="flex mt-4 w-full">
-        <div class="w-1/2">
+        <div class="w-full">
           <app-input
             [id]="'quantity'"
             [type]="'currency'"
@@ -51,30 +64,26 @@
             (inputValueChange)="changeQuantity($event)"></app-input>
         </div>
 
-        <div class="w-1/2">
-          <app-input
-            [id]="'outcome'"
-            [type]="'toggle'"
-            [label]="'Es Gasto'"
-            [placeholder]="'Es Gasto'"
-            [required]="false"
-            [inputValue]="outcome ? 'true' : ''"
-            (inputValueChange)="changeOutcome($event)"></app-input>
-        </div>
+
       </div>
 
       <div class="flex mt-4 w-full">
         <div class="w-full">
           <ng-container *ngIf="this.categories?.length">
-            <app-select
-              [disabled]="!this?.categories?.length"
-              [dataSource]="this.categories"
-              [size]="'regular'"
-              [id]="'select'"
-              [label]="'Seleccionar categoria*'"
-              [placeholder]="'Seleccionar categoria*'"
-              [defaultValue]="categoryId"
-              (inputValueChange)="changeSelect($event)"></app-select>
+            <p class="mb-2 text-sm font-medium leading-6">Categoría*</p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                *ngFor="let cat of categories"
+                (click)="changeSelect(cat.value)"
+                class="flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition"
+                [ngClass]="categoryId === cat.value
+                  ? 'border-brand bg-brand/10 text-slate-900 dark:text-white'
+                  : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-slate-600 dark:text-slate-300'">
+                <ion-icon [name]="metaOf(cat.name).icon" [style.color]="metaOf(cat.name).color" class="text-lg"></ion-icon>
+                {{ metaOf(cat.name).label }}
+              </button>
+            </div>
           </ng-container>
         </div>
       </div>
@@ -99,13 +108,19 @@
         </div>
       </div>
 
-      <div class="mt-4 text-center text-sm text-gray-500">
+      <div class="mt-4 text-center text-sm">
         <app-button
           (click)="confirm()"
           [outline]="false"
           [label]="'Guardar'"
           [disabled]="!isValidForm"
           size="large"></app-button>
+      </div>
+
+      <div class="mt-3 text-center" *ngIf="productService.product?.id">
+        <button type="button" (click)="remove()" class="text-sm font-semibold text-expense hover:opacity-80">
+          Eliminar movimiento
+        </button>
       </div>
     </div>
   </div>

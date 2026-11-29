@@ -1,3 +1,5 @@
+import { BadRequestException } from '@nestjs/common';
+
 import { Readable } from 'stream';
 import { ReadableStream } from 'stream/web';
 
@@ -5,6 +7,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 export type ImageType = 'user' | 'product';
+
+export const IMAGE_TYPES: ImageType[] = ['user', 'product'];
 
 export interface StoredImage {
   stream: Readable;
@@ -55,7 +59,12 @@ export class DiskImageStorage extends ImageStorage {
   }
 
   private pathOf(type: ImageType, name: string) {
-    return path.join(this.root, type, name);
+    const file = path.resolve(this.root, type, name);
+    //The API validates the params before they reach here; this is the last line of defense
+    if (!file.startsWith(path.resolve(this.root) + path.sep)) {
+      throw new BadRequestException('Invalid image path');
+    }
+    return file;
   }
 }
 

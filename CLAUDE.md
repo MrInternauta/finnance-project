@@ -147,8 +147,8 @@ All routes prefixed with `/api`. Auth column: Public / JWT / ADMIN / CUSTOMER.
 | PUT    | `/budgets/:id`            | ADMIN/CUSTOMER | Update own budget amount                  |
 | DELETE | `/budgets/:id`            | ADMIN/CUSTOMER | Soft-delete own budget                    |
 | GET    | `/setDefaultValues`       | API Key        | Seed DB with defaults                     |
-| POST   | `/image/:type/:id`        | ADMIN          | Upload image (JPG/PNG ≤ 2MB)              |
-| GET    | `/image/:type/:img`       | ADMIN/CUSTOMER | Retrieve stored image                     |
+| POST   | `/image/:type/:id`        | ADMIN/CUSTOMER | Upload avatar (JPG/PNG ≤ 2MB; `type=user` only; own id unless ADMIN) |
+| GET    | `/image/:type/:img`       | ADMIN/CUSTOMER | Retrieve stored image (`type` ∈ user/product; name `[A-Za-z0-9_-]+.png/jpg`, path traversal → 400) |
 | GET    | `/docs`                   | Public         | Swagger UI                                |
 
 ---
@@ -161,7 +161,9 @@ All routes prefixed with `/api`. Auth column: Public / JWT / ADMIN / CUSTOMER.
 - **UI Shell:** Ionic 8
 - **Language:** TypeScript 5.4 (strict mode)
 - **State:** NgRx 18 (Store + Effects + Devtools)
-- **Styling:** Tailwind CSS 3 + Ionic CSS Variables (primary: `#dc2626`, secondary: `#e11d48`)
+- **Styling:** Tailwind CSS 3 + Ionic CSS Variables (primary: `#dc2626`, secondary: `#e11d48`).
+  Tailwind tokens `brand` `#dc2626`, `income` `#059669`, `expense` `#e11d48`; `darkMode: 'media'`;
+  system font stack (Google Fonts/Jost removed); `--app-radius-card` 16px / `--app-radius-control` 12px in `theme/variables.scss`
 - **Charts:** Chart.js 4 + ng2-charts
 - **Modals/alerts:** ng-zorro-antd 18 (`NzModalService`)
 - **Native bridge:** Capacitor 6
@@ -173,7 +175,7 @@ All routes prefixed with `/api`. Auth column: Public / JWT / ADMIN / CUSTOMER.
 src/
 ├── main.ts, polyfills.ts, zone-flags.ts
 ├── environments/
-│   ├── environment.ts          API base URL dev: http://192.168.100.51:3000/api/
+│   ├── environment.ts          API base URL dev: http://localhost:3001/ (port 3000 is taken by POS-Nest locally)
 │   └── environment.prod.ts     API base URL prod
 │
 └── app/
@@ -183,9 +185,11 @@ src/
     │
     ├── core/                   Shared infrastructure
     │   ├── base/               component.base.ts — lifecycle base class
-    │   ├── components/         button, input, avatar, select, alert, product-card,
-    │   │                       product-item, filter-popover, heading
-    │   ├── constants/          api-prefix, constants.helper, loginMode.enum, ignore.error
+    │   ├── components/         button (type/loading inputs), input, avatar, select, alert, product-card,
+    │   │                       product-item, filter-popover, heading,
+    │   │                       empty-state, skeleton-list, stat-card (UI polish primitives)
+    │   ├── constants/          api-prefix, constants.helper, loginMode.enum, ignore.error,
+    │   │                       categories.ts (icon/color/Spanish label per default category → categoryMeta())
     │   ├── directive/          PhoneMask.directive.ts — formats (XXX) XXX-XXXX
     │   ├── guards/             login-guard (auth check), logout (redirect if logged in),
     │   │                       role-guard (role check)
@@ -481,4 +485,7 @@ CORS_ORIGINS     (optional — comma-separated origin allowlist; Capacitor needs
 - **Frontend path alias is `@gymTrack/*`** — leftover name, don't rename without updating `tsconfig.json`.
 - **API base URL is hardcoded** in `frontend/src/environments/environment.ts` — must be updated per environment before building for staging/production.
 - **No queues, no cron jobs, no external payment/notification services** — the backend is fully synchronous.
+- **UI copy is Spanish** (es-MX) — no English strings in templates, alerts or toasts.
+- **Category visuals** come from `categoryMeta(name)` in `core/constants/categories.ts`; user categories fall back to a neutral tag icon.
+- **Lists use `app-skeleton-list` while loading and `app-empty-state` when empty**; summary amounts use `app-stat-card`.
 - **Tab2 is "Reportes"** — the `pages/products/` folder name is kept (renaming would churn paths) but it renders the reports view: monthly chart, budgets, CSV export.

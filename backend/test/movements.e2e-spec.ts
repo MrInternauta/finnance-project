@@ -1,6 +1,8 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 
+import * as fs from 'fs';
+import * as path from 'path';
 import * as request from 'supertest';
 
 import { AppModule } from './../src/app.module';
@@ -41,6 +43,8 @@ describe('Movements ownership (e2e)', () => {
 
   let tokenA: string;
   let tokenB: string;
+  let userAId: number;
+  let userBId: number;
   let movementId: number;
   let categoryAId: number;
   let budgetId: number;
@@ -82,8 +86,10 @@ describe('Movements ownership (e2e)', () => {
   });
 
   it('signs up user A and user B', async () => {
-    await request(server).post('/api/users').send(userA).expect(200);
-    await request(server).post('/api/users').send(userB).expect(200);
+    const resA = await request(server).post('/api/users').send(userA).expect(200);
+    userAId = resA.body.user.id;
+    const resB = await request(server).post('/api/users').send(userB).expect(200);
+    userBId = resB.body.user.id;
   });
 
   it('sign-up with an admin role id in the payload still yields CLIENT', async () => {
@@ -386,6 +392,52 @@ describe('Movements ownership (e2e)', () => {
 
     // token is single-use
     await request(server).post('/api/auth/reset').send({ token: rawToken, password: 'another1' }).expect(400);
+  });
+
+  it('rejects path traversal in GET /image/:type/:img', async () => {
+    await request(server).get('/api/image/user/..%2F..%2F.env').set('Authorization', `Bearer ${tokenA}`).expect(400);
+    await request(server).get('/api/image/user/..%2Fx.png').set('Authorization', `Bearer ${tokenA}`).expect(400);
+    await request(server).get('/api/image/..%2Fx/1.png').set('Authorization', `Bearer ${tokenA}`).expect(400);
+    await request(server).get('/api/image/unknown/1.png').set('Authorization', `Bearer ${tokenA}`).expect(400);
+  });
+
+  it('lets a client upload their own avatar', async () => {
+    //1x1 transparent PNG (file-type-mime sniffs the magic bytes)
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64'
+    );
+    const res = await request(server)
+      .post(`/api/image/user/${userAId}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .attach('file', png, 'avatar.png')
+      .expect(200);
+    expect(res.body.image).toBeTruthy();
+  });
+
+  it('rejects an avatar upload for another user', async () => {
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64'
+    );
+    await request(server)
+      .post(`/api/image/user/${userBId}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .attach('file', png, 'avatar.png')
+      .expect(403);
+  });
+
+  it('serves the uploaded avatar and the fallback for a missing one', async () => {
+    const res = await request(server)
+      .get(`/api/image/user/${userAId}.png`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .expect(200);
+    expect(res.headers['content-type']).toContain('image/png');
+
+    await request(server).get('/api/image/user/no-image.jpg').set('Authorization', `Bearer ${tokenA}`).expect(200);
+
+    //The upload test wrote a real file under files/images; it must not leak into the repo
+    fs.unlinkSync(path.join(__dirname, `../files/images/user/${userAId}.png`));
   });
 
   // Runs last on purpose: the suite already spent 4 of the 5 allowed /auth calls,

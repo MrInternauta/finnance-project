@@ -10,6 +10,7 @@ import { AuthService } from '../../services/auth.service';
 })
 export class ResetPasswordComponent implements OnInit {
   myForm!: FormGroup;
+  isLoading = false;
   private token = '';
 
   constructor(
@@ -28,6 +29,11 @@ export class ResetPasswordComponent implements OnInit {
     });
   }
 
+  isInvalid(controlName: string): boolean {
+    const control = this.myForm?.controls?.[controlName];
+    return !!control && control.invalid && (control.dirty || control.touched);
+  }
+
   confirmationValidator = (control: FormControl): any => {
     if (!control.value) {
       return { required: true };
@@ -41,19 +47,22 @@ export class ResetPasswordComponent implements OnInit {
       this.myForm.controls[i].markAsDirty();
       this.myForm.controls[i].updateValueAndValidity();
     }
-    if (this.myForm.invalid || !this.token) {
+    if (this.myForm.invalid || !this.token || this.isLoading) {
       if (!this.token) {
         this.modalInfoService.error('El enlace no es válido', '');
       }
       return;
     }
+    this.isLoading = true;
     this.authService.resetPassword(this.token, this.myForm.value.password).subscribe({
       next: () => {
+        this.isLoading = false;
         this.modalInfoService.success('Tu contraseña fue actualizada', '', () => {
           this.router.navigate(['authentication', 'login-1']);
         });
       },
       error: err => {
+        this.isLoading = false;
         this.modalInfoService.error(err?.error?.message || 'El enlace es inválido o expiró', '');
       },
     });

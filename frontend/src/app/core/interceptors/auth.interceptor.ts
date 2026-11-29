@@ -61,7 +61,7 @@ export class AuthInterceptor implements HttpInterceptor {
             // check for unauthorized error and redirect to login page.
             this.redirect();
             const err = error.error.message || error.statusText;
-            this.modalInfoService.error('Something is wrong', err || '');
+            this.modalInfoService.error('Algo salió mal', err || '');
             return throwError('Something is wrong', err || '');
           }
         }

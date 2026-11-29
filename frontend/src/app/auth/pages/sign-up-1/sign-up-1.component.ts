@@ -1,10 +1,12 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 
 import { AuthService } from '../../services';
 
 import { UserDto } from '@gymTrack/auth/model/user.dto';
+import { isEmail } from '@gymTrack/core/util/validator.helper';
 import { ModalInfoService } from '../../../core/services/modal.service';
 import { AppState } from '../../../core/state/app.reducer';
 
@@ -12,7 +14,6 @@ import { AppState } from '../../../core/state/app.reducer';
   templateUrl: './sign-up-1.component.html',
 })
 export class SignUp1Component implements OnInit {
-  // socialMediaButtons = socialIcons.socialMediaButtons;
   signUpForm!: FormGroup;
   isLoading = false;
   error = false;
@@ -23,7 +24,8 @@ export class SignUp1Component implements OnInit {
     private fb: FormBuilder,
     private authService: AuthService,
     private _store: Store<AppState>,
-    private modalInfoService: ModalInfoService
+    private modalInfoService: ModalInfoService,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
@@ -31,17 +33,24 @@ export class SignUp1Component implements OnInit {
       name: [null, [Validators.required]],
       lastName: [null, [Validators.required]],
       phone: [null, []],
-      email: [null, [Validators.required]],
+      email: [null, [Validators.required, this.emailValidator]],
       password: [null, [Validators.required]],
       checkPassword: [null, [Validators.required, this.confirmationValidator]],
-      agree: [false],
     });
+  }
+
+  isInvalid(controlName: string): boolean {
+    const control = this.signUpForm?.controls?.[controlName];
+    return !!control && control.invalid && (control.dirty || control.touched);
   }
 
   submitForm(): void {
     for (const i in this.signUpForm.controls) {
       this.signUpForm.controls[i].markAsDirty();
       this.signUpForm.controls[i].updateValueAndValidity();
+    }
+    if (this.signUpForm.invalid || this.isLoading) {
+      return;
     }
     const signup: UserDto = {
       name: this.signUpForm.value.name,
@@ -50,27 +59,34 @@ export class SignUp1Component implements OnInit {
       email: this.signUpForm.value.email,
       password: this.signUpForm.value.password,
     };
+    this.isLoading = true;
     this.authService.signUp(signup).subscribe(
       () => {
-        this.modalInfoService.success('User created', '');
-        this.signUpForm.hasError('Something is wrong');
+        this.isLoading = false;
+        this.modalInfoService.success('Cuenta creada', '', () => {
+          this.router.navigate(['authentication', 'login-1']);
+        });
       },
-      error => {
-        this.modalInfoService.error('Something is wrong', error || '');
-        this.signUpForm.hasError('Something is wrong');
+      () => {
+        this.isLoading = false;
+        this.modalInfoService.error('No se pudo crear la cuenta', 'Intenta de nuevo');
       }
     );
   }
 
-  // updateConfirmValidator(): void {
-  //     Promise.resolve().then(() => this.signUpForm.controls.checkPassword.updateValueAndValidity());
-  // }
+  private emailValidator = (control: FormControl): any => {
+    if (!control.value || !isEmail(control.value)) {
+      return { email: true };
+    }
+    return null;
+  };
 
   confirmationValidator = (control: FormControl): any => {
     if (!control.value) {
       return { required: true };
-    } else if (control.value !== this.signUpForm.controls['password'].value) {
+    } else if (control.value !== this.signUpForm?.controls['password'].value) {
       return { confirm: true, error: true };
     }
+    return null;
   };
 }

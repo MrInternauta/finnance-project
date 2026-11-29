@@ -4,6 +4,7 @@ import { AlertController, ToastController } from '@ionic/angular';
 import { Subscription } from 'rxjs';
 
 import { AuthService } from '../../auth/services/auth.service';
+import { categoryMeta, CategoryMeta } from '../../core/constants';
 import { ModalInfoService } from '../../core/services/modal.service';
 import { PictureService } from '../../core/services/picture.service';
 import { CategoryItemResponse } from '../dashboard/models';
@@ -65,15 +66,8 @@ export class Tab3Page implements OnInit, OnDestroy {
     await alert.present();
   }
 
-  async sendResetPassword() {
-    //TODO: Send email to reset
-    const alert = await this.alertController.create({
-      header: 'Reset password',
-      message: 'An email will be sent, please, confirm the email to proceed',
-      buttons: ['OK'],
-    });
-
-    await alert.present();
+  metaOf(name?: string | null): CategoryMeta {
+    return categoryMeta(name);
   }
 
   updateUserPicture() {
@@ -83,16 +77,6 @@ export class Tab3Page implements OnInit, OnDestroy {
         this.authService._auth.user.image = this.authService._auth.user.image + '?' + new Date().getTime();
       }
     });
-  }
-
-  async upgradePro() {
-    const alert = await this.alertController.create({
-      header: 'Upgrade to PRO',
-      message: 'An email will be sent to proceed',
-      buttons: ['OK'],
-    });
-
-    await alert.present();
   }
 
   public get areChangesAvalible() {

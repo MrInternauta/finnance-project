@@ -3,6 +3,7 @@ import { AlertController } from '@ionic/angular';
 import { ChartConfiguration } from 'chart.js';
 import { Subscription } from 'rxjs';
 
+import { categoryMeta, CategoryMeta } from '../../core/constants';
 import { ModalInfoService } from '../../core/services/modal.service';
 import { BudgetItem, CategoryItemResponse, MonthSummary } from '../dashboard/models';
 import { ProductsFilterDto } from '../dashboard/models/productFilter.dto';
@@ -94,6 +95,10 @@ export class Tab2Page implements OnInit, OnDestroy {
         this.categories = res?.categories || [];
       })
     );
+  }
+
+  metaOf(name?: string | null): CategoryMeta {
+    return categoryMeta(name);
   }
 
   budgetPercent(budget: BudgetItem): number {

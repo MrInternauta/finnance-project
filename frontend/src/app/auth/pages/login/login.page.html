@@ -1,48 +1,56 @@
 <ion-content [fullscreen]="true">
   <div class="flex min-h-full flex-col justify-center px-6 py-12 lg:px-8">
     <div class="sm:mx-auto sm:w-full sm:max-w-sm">
-      <img
-        class="mx-auto h-14 w-auto"
-        src="http://webpos-env.eba-iuba2iep.us-east-1.elasticbeanstalk.com/public/img/favicon.ico"
-        alt="Your Company" />
-      <h2 class="mt-10 text-center text-2xl font-bold leading-9 tracking-tight text-gray-900 dark:text-white">
-        Sign in to your account
-      </h2>
+      <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand shadow-sm">
+        <ion-icon name="wallet-outline" class="text-4xl text-white"></ion-icon>
+      </div>
+      <h1 class="mt-6 text-center text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Finnance</h1>
+      <h2 class="mt-2 text-center text-sm text-slate-500 dark:text-slate-400">Inicia sesión en tu cuenta</h2>
     </div>
 
-    <div class="mt-10 sm:mx-auto sm:w-full sm:max-w-sm md:max-w-md">
-      <form class="space-y-6" (submit)="onSubmit()">
+    <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-sm md:max-w-md">
+      <form class="space-y-5" (submit)="onSubmit()">
         <app-input
           [id]="'email'"
           [type]="'email'"
-          [label]="'Email address'"
-          [placeholder]="'Email address'"
+          [label]="'Correo electrónico'"
+          [placeholder]="'correo@ejemplo.com'"
           [required]="true"
           [maxLength]="100"
+          [inputValue]="email || ''"
           [hasError]="hasError.email"
           (inputValueChange)="handleEmail($event)"></app-input>
         <div>
-          <div class="flex items-center justify-end">
-            <div class="text-sm">
-              <p (click)="resetPassword()" class="font-semibold text-red-600 hover:text-indigo-500">Forgot password?</p>
-            </div>
-          </div>
           <app-input
             [id]="'password'"
             [type]="'password'"
-            [label]="'Password'"
-            [placeholder]="'Password'"
+            [label]="'Contraseña'"
+            [placeholder]="'Tu contraseña'"
             [required]="true"
             [maxLength]="100"
             [hasError]="hasError.password"
             (inputValueChange)="handlePassword($event)"></app-input>
+          <div class="mt-2 flex items-center justify-end">
+            <button type="button" (click)="resetPassword()" class="text-sm font-semibold text-brand hover:opacity-80">
+              ¿Olvidaste tu contraseña?
+            </button>
+          </div>
         </div>
-        <label *ngIf="hasError?.login" class="mt-2 ml-2 block text-sm font-medium leading-6 text-red-600"
-          >{{hasError.login}}</label
-        >
-        <div>
-          <app-button [label]="'Login'" (clicked)="onSubmit()" size="large"></app-button>
-        </div>
+        <p *ngIf="hasError?.login" class="rounded-xl bg-expense/10 px-4 py-3 text-sm font-medium text-expense">
+          {{ hasError.login }}
+        </p>
+        <app-button
+          [label]="'Iniciar sesión'"
+          [loading]="isLoading"
+          type="submit"
+          (clicked)="onSubmit()"
+          size="large"></app-button>
+        <p class="pt-2 text-center text-sm text-slate-500 dark:text-slate-400">
+          ¿No tienes cuenta?
+          <button type="button" (click)="siginupRedirect()" class="font-semibold text-brand hover:opacity-80">
+            Regístrate
+          </button>
+        </p>
       </form>
     </div>
   </div>

@@ -1,39 +1,33 @@
 <ion-header [translucent]="false" class="ion-no-border">
   <ion-toolbar>
-    <ion-title> Perfil </ion-title>
+    <ion-title>Perfil</ion-title>
     <ion-buttons slot="end">
-      <ion-button
-      (click)="authService.logout()"
-      id="open-modal"
-      color="primary">
-      <ion-icon slot="start" name="log-out-outline"></ion-icon>
+      <ion-button (click)="authService.logout()">
+        <ion-icon slot="icon-only" name="log-out-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 <ion-content [fullscreen]="true">
-  <div class="flex min-h-full flex-col justify-center px-6 py-12 lg:px-8">
-    <div class="sm:mx-auto sm:w-full sm:max-w-sm md:max-w-md">
-      <app-avatar
-        (click)="updateUserPicture()"
-        [size]="'large'"
-        [img]="(authService.user?.image  || '')"
-      ></app-avatar>
-      <p
-        *ngIf="!editMode"
-        class="mt-4 text-center text-2xl font-bold leading-9 tracking-tight "
-      >
-        {{authService.user?.name}} {{authService.user?.lastName}}
-      </p>
-      <h3
-        class="text-center text-xl font-normal leading-9 tracking-tight "
-      >
-      </h3>
-    </div>
+  <div class="min-h-full px-4 py-6 lg:px-6">
+    <div class="mx-auto w-full max-w-md space-y-4">
 
-    <div class="sm:mx-auto sm:w-full sm:max-w-sm md:max-w-md">
-      <div class="flex mt-4 w-full">
-        <div class="w-1/2 mr-4">
+      <div class="flex flex-col items-center rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+        <button type="button" (click)="updateUserPicture()" class="relative">
+          <app-avatar [size]="'large'" [img]="authService.user?.image || ''"></app-avatar>
+          <span class="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-brand text-white shadow">
+            <ion-icon name="camera-outline" class="text-base"></ion-icon>
+          </span>
+        </button>
+        <p class="mt-4 text-center text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+          {{ authService.user?.name }} {{ authService.user?.lastName }}
+        </p>
+        <p class="text-sm text-slate-500 dark:text-slate-400">{{ authService.user?.email }}</p>
+      </div>
+
+      <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+        <h3 class="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">Mis datos</h3>
+        <div class="grid grid-cols-2 gap-4">
           <app-input
             [inputValue]="authService.user?.name ?? ''"
             [id]="'name'"
@@ -43,70 +37,72 @@
             [maxLength]="100"
             (inputValueChange)="changeName($event)"
           ></app-input>
-        </div>
-
-        <div class="w-1/2">
           <app-input
-          [inputValue]="authService.user?.lastName ?? ''"
-          [id]="'name'"
-          [type]="'text'"
-          [label]="'Apellido'"
-          [required]="true"
-          [maxLength]="100"
-          (inputValueChange)="changelastName($event)"
+            [inputValue]="authService.user?.lastName ?? ''"
+            [id]="'lastName'"
+            [type]="'text'"
+            [label]="'Apellido'"
+            [required]="true"
+            [maxLength]="100"
+            (inputValueChange)="changelastName($event)"
           ></app-input>
-        </div>
-      </div>
-
-
-      <div class="flex mt-4 w-full">
-        <div class="w-1/2 mr-4">
           <app-input
             [inputValue]="authService.user?.email || ''"
             [disabled]="true"
             [id]="'email'"
             [type]="'email'"
-            [label]="'Correo electronico'"
+            [label]="'Correo electrónico'"
             [required]="true"
             [maxLength]="100"
           ></app-input>
-        </div>
-
-        <div class="w-1/2">
           <app-input
             [inputValue]="authService.user?.phone || ''"
             [id]="'phone'"
             [type]="'phone'"
-            [label]="'Numero de telefono'"
+            [label]="'Número de teléfono'"
             [maxLength]="100"
             (inputValueChange)="changePhone($event)"
           ></app-input>
         </div>
+
+        <div class="mt-4" *ngIf="!editMode">
+          <app-button
+            [disabled]="!areChangesAvalible"
+            [outline]="false"
+            [label]="'Guardar cambios'"
+            size="large"
+            (clicked)="editProfile()"
+          ></app-button>
+        </div>
       </div>
 
-      <div class="mt-4 text-center text-sm text-gray-500"
-      *ngIf="!editMode"
-      >
-        <app-button
-          [disabled]="!areChangesAvalible"
-          [outline]="false"
-          [label]="'Guardar cambios'"
-          size="large"
-          (click)="editProfile()"
-        ></app-button>
+      <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+        <h3 class="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">Mis categorías</h3>
+        <app-empty-state
+          *ngIf="!myCategories?.length"
+          icon="pricetag-outline"
+          title="Sin categorías propias"
+          message="Puedes crear categorías al agregar un movimiento"></app-empty-state>
+        <div class="divide-y divide-slate-100 dark:divide-slate-700" *ngIf="myCategories?.length">
+          <div *ngFor="let category of myCategories" class="flex items-center justify-between py-3">
+            <div class="flex items-center gap-2">
+              <ion-icon [name]="metaOf(category.name).icon" [style.color]="metaOf(category.name).color" class="text-lg"></ion-icon>
+              <p class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ metaOf(category.name).label }}</p>
+            </div>
+            <button type="button" (click)="deleteCategory(category)" class="p-1 text-expense hover:opacity-80">
+              <ion-icon name="trash-outline" class="text-lg"></ion-icon>
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div class="mt-8 w-full" *ngIf="myCategories?.length">
-        <h3 class="text-lg font-semibold mb-2">Mis categorías</h3>
-        <ion-list>
-          <ion-item *ngFor="let category of myCategories">
-            <ion-label>{{ category.name }}</ion-label>
-            <ion-button slot="end" fill="clear" color="danger" (click)="deleteCategory(category)">
-              <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-            </ion-button>
-          </ion-item>
-        </ion-list>
-      </div>
+      <button
+        type="button"
+        (click)="authService.logout()"
+        class="flex w-full items-center justify-center gap-2 rounded-2xl bg-white p-4 text-sm font-semibold text-expense shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 dark:bg-slate-800 dark:ring-slate-700 dark:hover:bg-slate-700">
+        <ion-icon name="log-out-outline" class="text-lg"></ion-icon>
+        Cerrar sesión
+      </button>
     </div>
   </div>
 </ion-content>

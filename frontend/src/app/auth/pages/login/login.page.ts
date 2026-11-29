@@ -37,13 +37,6 @@ export class LoginPage extends ComponentBase implements OnInit, OnDestroy {
       this.recuerdame = true;
       this.email = email;
     }
-    this.hasError = {
-      email: '',
-      password: '',
-      login: '',
-    };
-    this.email = 'admin@admin.com';
-    this.password = '1234567890';
   }
 
   ngOnInit() {
@@ -51,18 +44,28 @@ export class LoginPage extends ComponentBase implements OnInit, OnDestroy {
   }
   handleEmail(value: string) {
     this.email = value;
+    this.hasError.email = '';
+    this.hasError.login = '';
   }
   handlePassword(value: string) {
     this.password = value;
+    this.hasError.password = '';
+    this.hasError.login = '';
   }
   onSubmit() {
-    if (!this.email) {
-      this.hasError.email = 'Email address is needed';
+    if (this.isLoading) {
       return;
     }
-
+    if (!this.email) {
+      this.hasError.email = 'Ingresa tu correo electrónico';
+      return;
+    }
+    if (!isEmail(this.email)) {
+      this.hasError.email = 'Ingresa un correo electrónico válido';
+      return;
+    }
     if (!this.password) {
-      this.hasError.password = 'Password is needed';
+      this.hasError.password = 'Ingresa tu contraseña';
       return;
     }
 
@@ -70,34 +73,36 @@ export class LoginPage extends ComponentBase implements OnInit, OnDestroy {
       email: this.email,
       password: this.password,
     };
-    //TODO: Get permissions
+    this.isLoading = true;
     this._authService.login(auth as UserDto, this.recuerdame).subscribe(
       res => {
+        this.isLoading = false;
         this.hasError = {
           email: '',
           password: '',
           login: '',
         };
         if (!res) {
-          this.hasError.login = 'Something is wrong!';
+          this.hasError.login = 'Algo salió mal, intenta de nuevo';
           return;
         }
         this.router.navigate(['tabs'], { replaceUrl: true });
       },
-      login => {
-        console.log(login);
-
+      () => {
+        this.isLoading = false;
         this.hasError = {
           email: '',
           password: '',
-          login,
+          login: '',
         };
-        this.hasError.login = 'Something is wrong!';
+        this.hasError.login = 'Correo o contraseña incorrectos';
       }
     );
   }
-  resetPassword() {}
+  resetPassword() {
+    this.router.navigate(['authentication', 'forget-pass']);
+  }
   siginupRedirect() {
-    this.router.navigate(['signup'], { replaceUrl: true });
+    this.router.navigate(['authentication', 'sign-up-1']);
   }
 }

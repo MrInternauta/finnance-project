@@ -1,6 +1,6 @@
 # Finnance — Roadmap & Next Steps
 
-Date: 2026-11-27 · Requirements: [`PRD.md`](PRD.md) · Architecture: [`../CLAUDE.md`](../CLAUDE.md)
+Date: 2026-11-29 · Requirements: [`PRD.md`](PRD.md) · Architecture: [`../CLAUDE.md`](../CLAUDE.md)
 
 ## Current status snapshot
 
@@ -10,8 +10,7 @@ Date: 2026-11-27 · Requirements: [`PRD.md`](PRD.md) · Architecture: [`../CLAUD
   (`POS/POS-Nest` node process + `postgres_dev` container). Stop it or remap ports before
   `docker-compose up`. A throwaway `finnance_test_pg` container on **5433** is used for e2e.
 - DeepWiki not indexed for this repository yet.
-- Frontend production build (`ng build`) fails on Google Fonts inlining in sandboxed envs
-  (Node HTTPS requests blocked); verified via `--configuration development`.
+- Frontend dev API URL is `http://localhost:3001/` (backend on 3001 locally to avoid the POS-Nest port clash).
 
 ## Phase 0 — Housekeeping (½ day)
 
@@ -127,19 +126,29 @@ GitHub Actions:
 
 ## Phase 6 — Full visual polish (UI)
 
-- [ ] Design tokens: one palette (primary red `#dc2626`, income green, expense red, neutrals), typography scale,
-      radius/shadow/spacing, applied through Ionic CSS variables + Tailwind config; dark mode checked.
-- [ ] Auth screens (login, sign-up, forgot, reset): one consistent card layout, Spanish copy, inline validation.
-- [ ] Dashboard: header with balance, summary cards, chart cards, movement list grouped by day with
-      category icon/color and signed MXN amounts, FAB.
-- [ ] Movement detail modal, Reports tab (charts, months, budgets), Profile (avatar, data, Mis categorías).
-- [ ] Loading skeletons, empty states, error toasts; consistent Spanish copy everywhere (remove leftover English).
+— Batch D (2026-11-29, `feat/deploy-vercel`)
+
+- [x] Design tokens: Tailwind `brand`/`income`/`expense` colors, system font stack (Google Fonts removed — also
+      fixes the sandboxed `ng build` font-inlining failure), radius tokens, fixed Ionic `light`/`medium`/`warning`
+      variables; Tailwind `darkMode: 'media'`.
+- [x] Auth screens (login, sign-up, forgot, reset): consistent card layout, Spanish copy, inline validation,
+      `app-button` gained `type` + `loading`.
+- [x] Dashboard: balance header, `app-stat-card` summary cards, chart cards, movements grouped by day
+      (Hoy / Ayer / fecha) with category icon/color (`core/constants/categories.ts`) and signed MXN amounts, FAB.
+- [x] Movement detail (income/expense segment, delete with confirm), Reports tab, Profile, tab bar labels.
+- [x] `app-skeleton-list` loading states, `app-empty-state`, Spanish copy in interceptor/alerts.
 - [ ] Screenshots of each screen (light + dark, mobile width) as evidence; deploy via Actions.
+
+Security hardening (same batch):
+
+- [x] `POST /image/:type/:id` open to CLIENT but only for `type=user` and own id (ADMIN any id).
+- [x] `GET /image/:type/:img` validates `type` and the file name; `DiskImageStorage.pathOf` rejects paths
+      escaping the root. Covered by `src/home/image-storage.spec.ts` and new e2e cases in `movements.e2e-spec.ts`.
 
 ## Remaining work
 
-1. Phase 5 (deploy) is live on Vercel; Phase 6 (UI) next — lands on `main` through a PR and deploys via
-   GitHub Actions.
+1. Phase 5 (deploy) is live on Vercel; Phase 6 (UI) is implemented on `feat/deploy-vercel` — pending screenshots,
+   then a PR to `main` (deploys via GitHub Actions).
 2. Confirm `CLIENT_PRO` interpretation (PRD §7 #1): retire role or keep as `CLIENT` alias.
 3. Deferred follow-ups: savings goals, native CSV save/share (Capacitor Filesystem/Share), DeepWiki indexing.
 4. Resend: set `RESEND_API_KEY` / `RESEND_FROM` when a sending domain is ready (reset emails are skipped until then).
